@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>좋은날금박 / QR / 바코드 생성 / 리더기 V39-4</title>
+    
+    <!-- PWA 설정 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="좋은날QR">
+    <meta name="theme-color" content="#5a8870">
+    
+    <!-- 아이콘 (Base64 인코딩된 SVG) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%235a8870'/%3E%3Crect x='30' y='30' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='40' y='40' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='112' y='30' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='122' y='40' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='30' y='112' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='40' y='122' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='112' y='112' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='142' y='112' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='112' y='142' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='142' y='142' width='20' height='20' rx='4' fill='%23fff'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%235a8870'/%3E%3Crect x='30' y='30' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='40' y='40' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='112' y='30' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='122' y='40' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='30' y='112' width='50' height='50' rx='8' fill='%23fff'/%3E%3Crect x='40' y='122' width='30' height='30' rx='4' fill='%235a8870'/%3E%3Crect x='112' y='112' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='142' y='112' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='112' y='142' width='20' height='20' rx='4' fill='%23fff'/%3E%3Crect x='142' y='142' width='20' height='20' rx='4' fill='%23fff'/%3E%3C/svg%3E">
+    
+    <!-- ZXing - 가장 강력한 바코드/QR 라이브러리 -->
+    <script src="https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js"></script>
+    <!-- QR코드 생성용 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        /* V39 녹색 양각 뉴모피즘 스타일 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            font-weight: bold;
+            background-color: #8fbaa5;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        /* 메인 컨테이너 */
+        .main-container {
+            position: relative;
+            max-width: 500px;
+            margin: 0 auto;
+            background: linear-gradient(145deg, #c8e6d8 0%, #b8dcc8 50%, #a8d0b8 100%);
+            border-radius: 25px;
+            padding: 20px;
+            border: 3px solid #ffffff;
+            box-shadow: 
+                -6px -6px 15px rgba(255,255,255,0.7),
+                6px 6px 15px rgba(60,90,70,0.4);
+        }
+
+        /* 헤더 */
+        .header {
+            position: relative;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(145deg, #e0f5ea 0%, #d0ebdc 50%, #c5e5d2 100%);
+            border-radius: 15px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            box-shadow: 
+                -4px -4px 10px rgba(255,255,255,0.85),
+                4px 4px 10px rgba(60,100,75,0.35);
+        }
+
+        .version {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            font-size: 11px;
+            color: #5a8870;
+            background: rgba(255,255,255,0.8);
+            padding: 3px 10px;
+            border-radius: 10px;
+            border: 0.1px solid rgba(70,100,80,0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(145deg, #5a8870, #3d7a5e);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                -2px -2px 5px rgba(255,255,255,0.5),
+                2px 2px 5px rgba(40,70,50,0.4);
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: #ffffff;
+        }
+
+        .title {
+            font-size: 22px;
+            color: #2d5a45;
+            font-weight: 900;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #4a7a60;
+            letter-spacing: 1px;
+        }
+
+        /* 탭 네비게이션 */
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: linear-gradient(145deg, #d5efe2 0%, #c8e6d5 100%);
+            border-radius: 15px;
+            padding: 8px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            box-shadow: 
+                inset 2px 2px 5px rgba(60,90,70,0.15),
+                inset -2px -2px 5px rgba(255,255,255,0.6);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 10px;
+            border: 0.1px solid rgba(70,100,80,0.3);
+            background: linear-gradient(145deg, #e5f8ee 0%, #d8f0e2 100%);
+            color: #4a7a60;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 
+                -3px -3px 6px rgba(255,255,255,0.8),
+                3px 3px 6px rgba(60,100,75,0.25);
+        }
+
+        .tab-btn:hover {
+            background: linear-gradient(145deg, #ecfff5, #e0f8eb);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(145deg, #5a8870, #4a7860);
+            color: #ffffff;
+            border: 0.1px solid rgba(40,70,50,0.5);
+            box-shadow: 
+                inset 2px 2px 5px rgba(40,60,50,0.3),
+                inset -2px -2px 5px rgba(100,140,110,0.2);
+        }
+
+        .tab-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* 탭 콘텐츠 */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 카드 */
+        .card {
+            background: linear-gradient(145deg, #e0f5ea 0%, #d0ebdc 50%, #c5e5d2 100%);
+            border-radius: 15px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            box-shadow: 
+                -4px -4px 10px rgba(255,255,255,0.85),
+                4px 4px 10px rgba(60,100,75,0.3);
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: #2d5a45;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(90,136,112,0.3);
+        }
+
+        .card-title svg {
+            width: 18px;
+            height: 18px;
+            fill: #3d7a5e;
+        }
+
+        /* 스캐너 영역 */
+        .scanner-area {
+            position: relative;
+            background: #1a1a1a;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            border: 0.1px solid rgba(70,100,80,0.5);
+        }
+
+        #video-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 60%;
+            border: 3px solid #00d4aa;
+            border-radius: 10px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+        }
+
+        .scanner-corner {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border: 4px solid #00ff88;
+        }
+
+        .scanner-corner.tl { top: -3px; left: -3px; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+        .scanner-corner.tr { top: -3px; right: -3px; border-left: none; border-bottom: none; border-radius: 0 8px 0 0; }
+        .scanner-corner.bl { bottom: -3px; left: -3px; border-right: none; border-top: none; border-radius: 0 0 0 8px; }
+        .scanner-corner.br { bottom: -3px; right: -3px; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+
+        .scan-line {
+            position: absolute;
+            left: 5%;
+            width: 90%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00ff88, transparent);
+            animation: scanLine 2s linear infinite;
+        }
+
+        @keyframes scanLine {
+            0% { top: 10%; }
+            100% { top: 90%; }
+        }
+
+        /* 상태 표시 */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: linear-gradient(145deg, #d8f0e5, #cce8da);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #2d5a45;
+            border: 0.1px solid rgba(70,100,80,0.35);
+            box-shadow: 
+                inset 1px 1px 3px rgba(60,90,70,0.1),
+                inset -1px -1px 3px rgba(255,255,255,0.5);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #aaa;
+        }
+
+        .status-dot.active {
+            background: #00d4aa;
+            animation: blink 1.2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px #00d4aa; }
+            50% { opacity: 0.5; box-shadow: 0 0 3px #00d4aa; }
+        }
+
+        /* 지원 포맷 표시 */
+        .format-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 12px;
+        }
+
+        .format-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: rgba(90,136,112,0.2);
+            color: #3d7a5e;
+            border-radius: 8px;
+            border: 1px solid rgba(90,136,112,0.3);
+        }
+
+        /* 결과 박스 */
+        .result-box {
+            display: none;
+            background: linear-gradient(145deg, #d8f0e5, #cce8da);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 12px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            box-shadow: 
+                inset 2px 2px 5px rgba(60,90,70,0.1),
+                inset -2px -2px 5px rgba(255,255,255,0.5);
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-type {
+            font-size: 11px;
+            color: #ffffff;
+            background: #5a8870;
+            padding: 3px 10px;
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .result-text {
+            font-size: 14px;
+            color: #1a3a28;
+            word-break: break-all;
+            line-height: 1.5;
+            padding: 12px;
+            background: #ffffff;
+            border-radius: 8px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        /* 버튼 스타일 */
+        .btn {
+            padding: 10px 16px;
+            border: 0.1px solid rgba(70,100,80,0.3);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        .btn-primary {
+            flex: 1;
+            background: linear-gradient(145deg, #5a8870, #4a7860);
+            color: #ffffff;
+            border: 0.1px solid rgba(40,70,50,0.5);
+            box-shadow: 
+                -3px -3px 6px rgba(255,255,255,0.6),
+                3px 3px 6px rgba(60,100,75,0.4);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(145deg, #6a9880, #5a8870);
+        }
+
+        .btn-primary:active {
+            box-shadow: 
+                inset 2px 2px 4px rgba(40,60,50,0.3),
+                inset -2px -2px 4px rgba(100,140,110,0.2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(145deg, #e5f8ee, #d8f0e2);
+            color: #3d7a5e;
+            border: 0.1px solid rgba(70,100,80,0.35);
+            box-shadow: 
+                -2px -2px 5px rgba(255,255,255,0.7),
+                2px 2px 5px rgba(60,100,75,0.2);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(145deg, #ecfff5, #e5f8ee);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* 입력 필드 */
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 12px;
+            color: #3d7a5e;
+            margin-bottom: 6px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 0.1px solid rgba(70,100,80,0.5);
+            border-radius: 10px;
+            color: #1a3a28;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 
+                inset 1px 1px 3px rgba(60,90,70,0.08),
+                inset -1px -1px 3px rgba(255,255,255,0.6);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: rgba(60,120,90,0.6);
+            box-shadow: 
+                inset 1px 1px 3px rgba(60,90,70,0.12),
+                0 0 0 3px rgba(90,136,112,0.15);
+        }
+
+        .input-field::placeholder {
+            color: #8ab5a0;
+        }
+
+        textarea.input-field {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* 타입 선택 */
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .type-btn {
+            padding: 10px 6px;
+            background: linear-gradient(145deg, #e5f8ee, #d8f0e2);
+            border: 0.1px solid rgba(70,100,80,0.3);
+            border-radius: 10px;
+            color: #4a7a60;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 
+                -2px -2px 5px rgba(255,255,255,0.7),
+                2px 2px 5px rgba(60,100,75,0.2);
+        }
+
+        .type-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .type-btn.active {
+            background: linear-gradient(145deg, #5a8870, #4a7860);
+            color: #ffffff;
+            border: 0.1px solid rgba(40,70,50,0.5);
+            box-shadow: 
+                inset 2px 2px 4px rgba(40,60,50,0.2),
+                inset -2px -2px 4px rgba(100,140,110,0.1);
+        }
+
+        .type-btn:hover:not(.active) {
+            border-color: rgba(70,100,80,0.5);
+        }
+
+        /* QR 미리보기 */
+        .qr-preview {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(145deg, #d8f0e5, #cce8da);
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 0.1px solid rgba(70,100,80,0.35);
+            box-shadow: 
+                inset 2px 2px 5px rgba(60,90,70,0.1),
+                inset -2px -2px 5px rgba(255,255,255,0.5);
+        }
+
+        .qr-preview.show {
+            display: flex;
+        }
+
+        .qr-container {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 12px;
+            border: 0.1px solid rgba(70,100,80,0.4);
+            box-shadow: 
+                -3px -3px 8px rgba(255,255,255,0.7),
+                3px 3px 8px rgba(60,100,75,0.25);
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+        }
+
+        .qr-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        /* 기록 리스트 */
+        .history-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: linear-gradient(145deg, #ecfff5, #e0f8eb);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 0.1px solid rgba(70,100,80,0.3);
+            box-shadow: 
+                -2px -2px 5px rgba(255,255,255,0.7),
+                2px 2px 5px rgba(60,100,75,0.18);
+        }
+
+        .history-item:hover {
+            transform: translateX(3px);
+            box-shadow: 
+                -3px -3px 6px rgba(255,255,255,0.8),
+                3px 3px 6px rgba(60,100,75,0.25);
+        }
+
+        .history-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(145deg, #5a8870, #4a7860);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 0.1px solid rgba(40,70,50,0.4);
+        }
+
+        .history-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: #ffffff;
+        }
+
+        .history-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .history-type {
+            font-size: 10px;
+            color: #ffffff;
+            background: #5a8870;
+            padding: 2px 6px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-bottom: 3px;
+        }
+
+        .history-text {
+            font-size: 13px;
+            color: #2d5a45;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-time {
+            font-size: 10px;
+            color: #6a9a80;
+            margin-top: 2px;
+        }
+
+        .history-delete {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .history-delete svg {
+            width: 14px;
+            height: 14px;
+            fill: #8ab5a0;
+        }
+
+        .history-delete:hover {
+            background: rgba(220,80,80,0.1);
+        }
+
+        .history-delete:hover svg {
+            fill: #dc5050;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 15px;
+            color: #6a9a80;
+        }
+
+        .empty-state svg {
+            width: 50px;
+            height: 50px;
+            fill: #a0c5b0;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        /* 토스트 */
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: linear-gradient(145deg, #5a8870, #4a7860);
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            box-shadow: 0 5px 25px rgba(40,70,55,0.4);
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* 푸터 */
+        .footer {
+            text-align: center;
+            padding: 15px 0 5px;
+            color: #5a8870;
+            font-size: 11px;
+        }
+
+        .footer span {
+            color: #3d7a5e;
+        }
+
+        /* 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(90,136,112,0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #8ab5a0;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5a8870;
+        }
+
+        /* 카메라 선택 */
+        .camera-select {
+            width: 100%;
+            padding: 8px 12px;
+            background: #ffffff;
+            border: 0.1px solid rgba(70,100,80,0.5);
+            border-radius: 8px;
+            color: #2d5a45;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .camera-select:focus {
+            outline: none;
+            border-color: rgba(60,120,90,0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        
+        <!-- 헤더 -->
+        <div class="header">
+            <div class="version">V39-4</div>
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 11h2v2H3v-2zm0-4h2v2H3V7zm0 8h2v2H3v-2zm4-4h2v2H7v-2zm0-4h2v2H7V7zm0 8h2v2H7v-2zm4-4h2v2h-2v-2zm0-4h2v2h-2V7zm0 8h2v2h-2v-2zm4-4h6v2h-6v-2zm0-4h6v2h-6V7zm0 8h6v2h-6v-2z"/>
+                    </svg>
+                </div>
+                <span class="title">좋은날금박</span>
+            </div>
+            <p class="subtitle">QR / 바코드 생성 / 리더기</p>
+        </div>
+
+        <!-- 탭 네비게이션 -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="scan">
+                <svg viewBox="0 0 24 24">
+                    <path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM19 13h-1.5v1.5H19V13z"/>
+                </svg>
+                스캔
+            </button>
+            <button class="tab-btn" data-tab="create">
+                <svg viewBox="0 0 24 24">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                </svg>
+                생성
+            </button>
+            <button class="tab-btn" data-tab="history">
+                <svg viewBox="0 0 24 24">
+                    <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z"/>
+                </svg>
+                기록
+            </button>
+        </nav>
+
+        <!-- 스캔 탭 -->
+        <div id="scan-tab" class="tab-content active">
+            <div class="card">
+                <h3 class="card-title">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M4 4h4V2H2v6h2V4zm16 0V2h-6v2h4v4h2V4zM4 20v-4H2v6h6v-2H4zm16 0h-4v2h6v-6h-2v4z"/>
+                    </svg>
+                    QR코드 & 바코드 스캔
+                </h3>
+
+                <select class="camera-select" id="camera-select">
+                    <option value="">카메라 선택...</option>
+                </select>
+
+                <div class="status-bar">
+                    <div class="status-dot" id="camera-status"></div>
+                    <span id="status-text">카메라 초기화 중...</span>
+                </div>
+
+                <div class="scanner-area">
+                    <video id="video-preview" playsinline></video>
+                    <div class="scanner-overlay">
+                        <div class="scanner-corner tl"></div>
+                        <div class="scanner-corner tr"></div>
+                        <div class="scanner-corner bl"></div>
+                        <div class="scanner-corner br"></div>
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+
+                <div class="format-badges">
+                    <span class="format-badge">QR Code</span>
+                    <span class="format-badge">EAN-13</span>
+                    <span class="format-badge">EAN-8</span>
+                    <span class="format-badge">Code 128</span>
+                    <span class="format-badge">Code 39</span>
+                    <span class="format-badge">UPC-A</span>
+                    <span class="format-badge">UPC-E</span>
+                    <span class="format-badge">ITF</span>
+                    <span class="format-badge">Codabar</span>
+                    <span class="format-badge">Data Matrix</span>
+                    <span class="format-badge">Aztec</span>
+                    <span class="format-badge">PDF417</span>
+                </div>
+
+                <div class="result-box" id="scan-result">
+                    <span class="result-type" id="result-type">QR_CODE</span>
+                    <div class="result-text" id="scan-result-text"></div>
+                    <div class="result-actions">
+                        <button class="btn btn-primary" onclick="copyResult()">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            </svg>
+                            복사
+                        </button>
+                        <button class="btn btn-secondary" onclick="openResult()">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+                            </svg>
+                            열기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 생성 탭 -->
+        <div id="create-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 11h2v2H3v-2zm0-4h2v2H3V7zm0 8h2v2H3v-2zm8-4h2v2h-2v-2zm0-4h2v2h-2V7zm0 8h2v2h-2v-2zm-4-4h2v2H7v-2zm0-4h2v2H7V7zm0 8h2v2H7v-2z"/>
+                    </svg>
+                    QR코드 생성
+                </h3>
+
+                <div class="type-grid">
+                    <button class="type-btn active" data-type="text" onclick="selectType('text')">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z"/>
+                        </svg>
+                        텍스트
+                    </button>
+                    <button class="type-btn" data-type="url" onclick="selectType('url')">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
+                        </svg>
+                        URL
+                    </button>
+                    <button class="type-btn" data-type="phone" onclick="selectType('phone')">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                        </svg>
+                        전화
+                    </button>
+                    <button class="type-btn" data-type="email" onclick="selectType('email')">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                        </svg>
+                        이메일
+                    </button>
+                </div>
+
+                <div class="input-group" id="text-input">
+                    <label class="input-label">내용 입력</label>
+                    <textarea class="input-field" id="qr-input" placeholder="QR코드로 변환할 내용 입력" rows="3"></textarea>
+                </div>
+
+                <div class="input-group" id="url-input" style="display:none;">
+                    <label class="input-label">URL 입력</label>
+                    <input type="url" class="input-field" id="url-field" placeholder="https://example.com">
+                </div>
+
+                <div class="input-group" id="phone-input" style="display:none;">
+                    <label class="input-label">전화번호 입력</label>
+                    <input type="tel" class="input-field" id="phone-field" placeholder="010-1234-5678">
+                </div>
+
+                <div class="input-group" id="email-input" style="display:none;">
+                    <label class="input-label">이메일 주소</label>
+                    <input type="email" class="input-field" id="email-field" placeholder="example@email.com">
+                </div>
+
+                <button class="btn btn-primary btn-full" onclick="generateQR()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 11h2v2H3v-2zm0-4h2v2H3V7zm0 8h2v2H3v-2zm4-4h2v2H7v-2zm0-4h2v2H7V7zm0 8h2v2H7v-2zm4-4h2v2h-2v-2zm0-4h2v2h-2V7zm0 8h2v2h-2v-2zm4 0h2v2h-2v-2zm0-4h2v2h-2v-2zm0-4h2v2h-2V7zm4 8h2v2h-2v-2zm0-4h2v2h-2v-2zm0-4h2v2h-2V7z"/>
+                    </svg>
+                    QR코드 생성
+                </button>
+
+                <div class="qr-preview" id="qr-preview">
+                    <div class="qr-container">
+                        <div id="qrcode"></div>
+                    </div>
+                    <div class="qr-actions">
+                        <button class="btn btn-primary" onclick="downloadQR()">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                            </svg>
+                            다운로드
+                        </button>
+                        <button class="btn btn-secondary" onclick="shareQR()">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/>
+                            </svg>
+                            공유
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 기록 탭 -->
+        <div id="history-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z"/>
+                    </svg>
+                    스캔 기록
+                </h3>
+
+                <div class="history-list" id="history-list">
+                    <div class="empty-state" id="empty-history">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+                        </svg>
+                        <p>스캔 기록이 없습니다</p>
+                        <p style="font-size:11px; margin-top:5px; color:#8ab5a0;">QR코드나 바코드를 스캔하면 저장됩니다</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary btn-full" onclick="clearHistory()" id="clear-history-btn" style="margin-top:12px; display:none;">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                    </svg>
+                    기록 전체 삭제
+                </button>
+            </div>
+        </div>
+
+        <!-- 푸터 -->
+        <div class="footer">
+            © 2025 <span>좋은날금박</span> · QR/바코드 생성/리더기 V39-4
+        </div>
+    </div>
+
+    <!-- 토스트 -->
+    <div class="toast" id="toast">
+        <svg viewBox="0 0 24 24">
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+        </svg>
+        <span id="toast-text">복사되었습니다</span>
+    </div>
+
+    <script>
+        // ZXing 리더 초기화
+        let codeReader;
+        let selectedDeviceId;
+        let currentQRCode;
+        let currentType = 'text';
+        let lastScannedResult = '';
+        let scanHistory = JSON.parse(localStorage.getItem('goodday_scan_history') || '[]');
+
+        // 초기화
+        document.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            initZXingScanner();
+            renderHistory();
+        });
+
+        // 탭 네비게이션
+        function initTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tabId = btn.dataset.tab;
+                    
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                    
+                    if (tabId === 'scan') {
+                        startScanning();
+                    } else {
+                        stopScanning();
+                    }
+                });
+            });
+        }
+
+        // ZXing 스캐너 초기화
+        async function initZXingScanner() {
+            const statusDot = document.getElementById('camera-status');
+            const statusText = document.getElementById('status-text');
+            const cameraSelect = document.getElementById('camera-select');
+
+            try {
+                // ZXing 멀티포맷 리더 생성 - 모든 바코드 형식 지원
+                codeReader = new ZXing.BrowserMultiFormatReader();
+                
+                // 카메라 목록 가져오기
+                const videoInputDevices = await codeReader.listVideoInputDevices();
+                
+                if (videoInputDevices.length === 0) {
+                    statusText.textContent = '카메라를 찾을 수 없습니다';
+                    return;
+                }
+
+                // 카메라 선택 옵션 추가
+                cameraSelect.innerHTML = '';
+                videoInputDevices.forEach((device, index) => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.text = device.label || `카메라 ${index + 1}`;
+                    // 후면 카메라 우선 선택
+                    if (device.label.toLowerCase().includes('back') || 
+                        device.label.toLowerCase().includes('rear') ||
+                        device.label.includes('후면')) {
+                        option.selected = true;
+                        selectedDeviceId = device.deviceId;
+                    }
+                    cameraSelect.appendChild(option);
+                });
+
+                // 선택된 카메라가 없으면 첫 번째 선택
+                if (!selectedDeviceId) {
+                    selectedDeviceId = videoInputDevices[0].deviceId;
+                    cameraSelect.value = selectedDeviceId;
+                }
+
+                // 카메라 변경 이벤트
+                cameraSelect.addEventListener('change', (e) => {
+                    selectedDeviceId = e.target.value;
+                    stopScanning();
+                    startScanning();
+                });
+
+                // 스캔 시작
+                startScanning();
+
+            } catch (err) {
+                console.error('ZXing 초기화 오류:', err);
+                statusText.textContent = '스캐너 초기화 실패';
+            }
+        }
+
+        // 스캔 시작
+        function startScanning() {
+            if (!codeReader || !selectedDeviceId) return;
+
+            const statusDot = document.getElementById('camera-status');
+            const statusText = document.getElementById('status-text');
+            const videoElement = document.getElementById('video-preview');
+
+            statusText.textContent = '스캔 준비 중...';
+
+            codeReader.decodeFromVideoDevice(
+                selectedDeviceId,
+                videoElement,
+                (result, err) => {
+                    if (result) {
+                        const text = result.getText();
+                        const format = result.getBarcodeFormat();
+                        
+                        if (text !== lastScannedResult) {
+                            lastScannedResult = text;
+                            onScanSuccess(text, format);
+                        }
+                    }
+                    if (err && !(err instanceof ZXing.NotFoundException)) {
+                        console.error('스캔 오류:', err);
+                    }
+                }
+            ).then(() => {
+                statusDot.classList.add('active');
+                statusText.textContent = '스캔 준비 완료 - 코드를 비춰주세요';
+            }).catch(err => {
+                console.error('카메라 시작 오류:', err);
+                statusText.textContent = '카메라 접근 실패';
+            });
+        }
+
+        // 스캔 중지
+        function stopScanning() {
+            if (codeReader) {
+                codeReader.reset();
+                document.getElementById('camera-status').classList.remove('active');
+            }
+        }
+
+        // 스캔 성공 처리
+        function onScanSuccess(text, format) {
+            // 진동 피드백
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+
+            // 포맷 이름 변환
+            const formatName = getFormatName(format);
+
+            // 결과 표시
+            document.getElementById('result-type').textContent = formatName;
+            document.getElementById('scan-result-text').textContent = text;
+            document.getElementById('scan-result').classList.add('show');
+
+            // 기록 추가
+            addToHistory(text, formatName);
+
+            showToast(`${formatName} 스캔 완료!`);
+
+            // 5초 후 다시 스캔 가능
+            setTimeout(() => {
+                lastScannedResult = '';
+            }, 5000);
+        }
+
+        // 포맷 이름 변환
+        function getFormatName(format) {
+            const formatMap = {
+                [ZXing.BarcodeFormat.QR_CODE]: 'QR Code',
+                [ZXing.BarcodeFormat.EAN_13]: 'EAN-13',
+                [ZXing.BarcodeFormat.EAN_8]: 'EAN-8',
+                [ZXing.BarcodeFormat.CODE_128]: 'Code 128',
+                [ZXing.BarcodeFormat.CODE_39]: 'Code 39',
+                [ZXing.BarcodeFormat.CODE_93]: 'Code 93',
+                [ZXing.BarcodeFormat.UPC_A]: 'UPC-A',
+                [ZXing.BarcodeFormat.UPC_E]: 'UPC-E',
+                [ZXing.BarcodeFormat.ITF]: 'ITF',
+                [ZXing.BarcodeFormat.CODABAR]: 'Codabar',
+                [ZXing.BarcodeFormat.DATA_MATRIX]: 'Data Matrix',
+                [ZXing.BarcodeFormat.AZTEC]: 'Aztec',
+                [ZXing.BarcodeFormat.PDF_417]: 'PDF417',
+                [ZXing.BarcodeFormat.RSS_14]: 'RSS-14',
+                [ZXing.BarcodeFormat.RSS_EXPANDED]: 'RSS Expanded',
+                [ZXing.BarcodeFormat.MAXICODE]: 'MaxiCode'
+            };
+            return formatMap[format] || 'Unknown';
+        }
+
+        // 결과 복사
+        function copyResult() {
+            const text = document.getElementById('scan-result-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('클립보드에 복사되었습니다');
+            });
+        }
+
+        // 결과 열기
+        function openResult() {
+            const text = document.getElementById('scan-result-text').textContent;
+            if (text.startsWith('http://') || text.startsWith('https://')) {
+                window.open(text, '_blank');
+            } else if (text.startsWith('tel:')) {
+                window.location.href = text;
+            } else if (text.startsWith('mailto:')) {
+                window.location.href = text;
+            } else if (/^[0-9]{8,14}$/.test(text)) {
+                // 바코드 번호는 검색
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(text)}`, '_blank');
+            } else {
+                showToast('열기 가능한 형식이 아닙니다');
+            }
+        }
+
+        // QR 생성 - 타입 선택
+        function selectType(type) {
+            currentType = type;
+            document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-type="${type}"]`).classList.add('active');
+            
+            document.getElementById('text-input').style.display = type === 'text' ? 'block' : 'none';
+            document.getElementById('url-input').style.display = type === 'url' ? 'block' : 'none';
+            document.getElementById('phone-input').style.display = type === 'phone' ? 'block' : 'none';
+            document.getElementById('email-input').style.display = type === 'email' ? 'block' : 'none';
+        }
+
+        // QR 생성
+        function generateQR() {
+            let content = '';
+            
+            switch (currentType) {
+                case 'text':
+                    content = document.getElementById('qr-input').value;
+                    break;
+                case 'url':
+                    content = document.getElementById('url-field').value;
+                    if (content && !content.startsWith('http')) {
+                        content = 'https://' + content;
+                    }
+                    break;
+                case 'phone':
+                    content = 'tel:' + document.getElementById('phone-field').value.replace(/-/g, '');
+                    break;
+                case 'email':
+                    content = 'mailto:' + document.getElementById('email-field').value;
+                    break;
+            }
+            
+            if (!content || content === 'tel:' || content === 'mailto:' || content === 'https://') {
+                showToast('내용을 입력해주세요');
+                return;
+            }
+            
+            // 기존 QR 삭제
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // 새 QR 생성
+            currentQRCode = new QRCode(document.getElementById('qrcode'), {
+                text: content,
+                width: 180,
+                height: 180,
+                colorDark: '#2d5a45',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            document.getElementById('qr-preview').classList.add('show');
+            showToast('QR코드 생성 완료');
+        }
+
+        // QR 다운로드
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = `좋은날금박_QR_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('다운로드 완료');
+            }
+        }
+
+        // QR 공유
+        async function shareQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas && navigator.share) {
+                canvas.toBlob(async (blob) => {
+                    const file = new File([blob], 'qrcode.png', { type: 'image/png' });
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: 'QR코드',
+                            text: '좋은날금박 코드스캐너로 생성'
+                        });
+                    } catch (err) {
+                        console.log(err);
+                    }
+                });
+            } else {
+                showToast('공유 기능을 지원하지 않습니다');
+            }
+        }
+
+        // 기록 추가
+        function addToHistory(text, format) {
+            const item = {
+                id: Date.now(),
+                text: text,
+                format: format,
+                time: new Date().toLocaleString('ko-KR')
+            };
+            
+            scanHistory.unshift(item);
+            if (scanHistory.length > 100) {
+                scanHistory.pop();
+            }
+            
+            localStorage.setItem('goodday_scan_history', JSON.stringify(scanHistory));
+            renderHistory();
+        }
+
+        // 기록 렌더링
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const empty = document.getElementById('empty-history');
+            const clearBtn = document.getElementById('clear-history-btn');
+            
+            if (scanHistory.length === 0) {
+                empty.style.display = 'block';
+                clearBtn.style.display = 'none';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            clearBtn.style.display = 'flex';
+            
+            list.innerHTML = scanHistory.map(item => `
+                <div class="history-item" onclick="copyHistoryItem('${escapeForAttr(item.text)}')">
+                    <div class="history-icon">
+                        <svg viewBox="0 0 24 24">
+                            ${item.format.includes('QR') || item.format.includes('Matrix') || item.format.includes('Aztec') ? 
+                                '<path d="M3 11h2v2H3v-2zm0-4h2v2H3V7zm0 8h2v2H3v-2zm4-4h2v2H7v-2zm0-4h2v2H7V7zm0 8h2v2H7v-2zm4-4h2v2h-2v-2zm0-4h2v2h-2V7zm0 8h2v2h-2v-2z"/>' :
+                                '<path d="M2 6h2v12H2V6zm3 0h1v12H5V6zm2 0h2v12H7V6zm3 0h1v12h-1V6zm2 0h1v12h-1V6zm2 0h2v12h-2V6zm3 0h2v12h-2V6zm3 0h1v12h-1V6z"/>'
+                            }
+                        </svg>
+                    </div>
+                    <div class="history-content">
+                        <span class="history-type">${item.format}</span>
+                        <div class="history-text">${escapeHtml(item.text)}</div>
+                        <div class="history-time">${item.time}</div>
+                    </div>
+                    <button class="history-delete" onclick="event.stopPropagation(); deleteHistoryItem(${item.id})">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                        </svg>
+                    </button>
+                </div>
+            `).join('') + '<div class="empty-state" id="empty-history" style="display:none;"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg><p>스캔 기록이 없습니다</p></div>';
+        }
+
+        // 기록 복사
+        function copyHistoryItem(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('클립보드에 복사되었습니다');
+            });
+        }
+
+        // 기록 삭제
+        function deleteHistoryItem(id) {
+            scanHistory = scanHistory.filter(item => item.id !== id);
+            localStorage.setItem('goodday_scan_history', JSON.stringify(scanHistory));
+            renderHistory();
+            showToast('삭제되었습니다');
+        }
+
+        // 기록 전체 삭제
+        function clearHistory() {
+            if (confirm('모든 스캔 기록을 삭제하시겠습니까?')) {
+                scanHistory = [];
+                localStorage.setItem('goodday_scan_history', JSON.stringify(scanHistory));
+                renderHistory();
+                showToast('기록이 삭제되었습니다');
+            }
+        }
+
+        // 토스트 표시
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // HTML 이스케이프
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 속성용 이스케이프
+        function escapeForAttr(text) {
+            return text.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+    </script>
+</body>
+</html>
